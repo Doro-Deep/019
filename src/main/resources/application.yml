@@ -49,6 +49,13 @@ knife4j:
 
 # 系统自定义配置
 app:
+  # 系统信息配置
+  system:
+    name: 高校竞赛作品提交与评审打分系统
+    version: 1.0.0
+    description: 高校竞赛作品提交与评审打分系统，支持竞赛项目创建、作品在线提交、格式校验、评委分配盲审、分项打分、分数加权统计、获奖等级自动评定、作品资料归档查询等功能。
+    environment: dev
+    max-file-size: 100
   # 文件上传路径
   upload:
     path: D:/competition_uploads/

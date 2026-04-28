@@ -70,10 +70,13 @@ public class SecurityConfig {
             .and()
             // 配置URL访问权限
             .authorizeRequests()
-                // 公开访问的接口
+                // 公开访问的接口（健康检查、登录、注册、接口文档等）
                 .antMatchers(
+                    "/",
+                    "/index.html",
                     "/api/auth/login",
                     "/api/auth/register",
+                    "/api/system/health/**",
                     "/doc.html",
                     "/swagger-ui.html",
                     "/swagger-resources/**",
