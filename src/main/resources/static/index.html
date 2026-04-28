@@ -1,0 +1,1446 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>高校竞赛作品提交与评审打分系统</title>
+    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background-color: #f5f7fa;
+            color: #333;
+        }
+
+        /* 导航栏 */
+        .navbar {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 1rem 2rem;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .navbar-content {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .navbar-title {
+            font-size: 1.5rem;
+            font-weight: 600;
+        }
+
+        .navbar-nav {
+            display: flex;
+            gap: 1rem;
+        }
+
+        .navbar-nav a {
+            color: rgba(255,255,255,0.9);
+            text-decoration: none;
+            padding: 0.5rem 1rem;
+            border-radius: 4px;
+            transition: all 0.3s;
+        }
+
+        .navbar-nav a:hover, .navbar-nav a.active {
+            background: rgba(255,255,255,0.2);
+            color: white;
+        }
+
+        /* 容器 */
+        .container {
+            max-width: 1200px;
+            margin: 2rem auto;
+            padding: 0 2rem;
+        }
+
+        /* 卡片 */
+        .card {
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+            padding: 2rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .card-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+            color: #1a1a2e;
+            border-bottom: 2px solid #667eea;
+            padding-bottom: 0.5rem;
+        }
+
+        /* 表单 */
+        .form-group {
+            margin-bottom: 1rem;
+        }
+
+        .form-label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 500;
+            color: #555;
+        }
+
+        .form-input, .form-select, .form-textarea {
+            width: 100%;
+            padding: 0.75rem 1rem;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 1rem;
+            transition: border-color 0.3s;
+        }
+
+        .form-input:focus, .form-select:focus, .form-textarea:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .form-textarea {
+            resize: vertical;
+            min-height: 100px;
+        }
+
+        /* 按钮 */
+        .btn {
+            display: inline-block;
+            padding: 0.75rem 1.5rem;
+            border: none;
+            border-radius: 6px;
+            font-size: 1rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-decoration: none;
+            text-align: center;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            color: white;
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, #eb3349 0%, #f45c43 100%);
+            color: white;
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+
+        /* 表格 */
+        .table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .table th, .table td {
+            padding: 1rem;
+            text-align: left;
+            border-bottom: 1px solid #eee;
+        }
+
+        .table th {
+            background-color: #f8f9fa;
+            font-weight: 600;
+            color: #555;
+        }
+
+        .table tr:hover {
+            background-color: #f8f9fa;
+        }
+
+        /* 状态标签 */
+        .badge {
+            display: inline-block;
+            padding: 0.25rem 0.75rem;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 500;
+        }
+
+        .badge-success {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .badge-warning {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .badge-danger {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .badge-info {
+            background: #d1ecf1;
+            color: #0c5460;
+        }
+
+        .badge-primary {
+            background: #cfe2ff;
+            color: #084298;
+        }
+
+        /* 网格布局 */
+        .grid {
+            display: grid;
+            gap: 1.5rem;
+        }
+
+        .grid-2 {
+            grid-template-columns: repeat(2, 1fr);
+        }
+
+        .grid-3 {
+            grid-template-columns: repeat(3, 1fr);
+        }
+
+        /* 统计卡片 */
+        .stat-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 1.5rem;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .stat-card.green {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+        }
+
+        .stat-card.orange {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+
+        .stat-card.blue {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+        }
+
+        .stat-value {
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+        }
+
+        .stat-label {
+            font-size: 1rem;
+            opacity: 0.9;
+        }
+
+        /* 隐藏元素 */
+        .hidden {
+            display: none !important;
+        }
+
+        /* 登录表单 */
+        .login-container {
+            max-width: 400px;
+            margin: 5rem auto;
+        }
+
+        .login-title {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        .login-title h1 {
+            font-size: 1.75rem;
+            color: #1a1a2e;
+            margin-bottom: 0.5rem;
+        }
+
+        .login-title p {
+            color: #666;
+        }
+
+        /* 消息提示 */
+        .alert {
+            padding: 1rem;
+            border-radius: 6px;
+            margin-bottom: 1rem;
+        }
+
+        .alert-success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .alert-error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        /* 响应式 */
+        @media (max-width: 768px) {
+            .navbar-content {
+                flex-direction: column;
+                gap: 1rem;
+            }
+
+            .navbar-nav {
+                flex-wrap: wrap;
+                justify-content: center;
+            }
+
+            .grid-2, .grid-3 {
+                grid-template-columns: 1fr;
+            }
+
+            .table {
+                display: block;
+                overflow-x: auto;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- 导航栏 -->
+    <nav class="navbar" id="navbar">
+        <div class="navbar-content">
+            <div class="navbar-title">🏆 高校竞赛作品提交与评审打分系统</div>
+            <div class="navbar-nav" id="navbar-nav">
+                <!-- 动态生成导航菜单 -->
+            </div>
+        </div>
+    </nav>
+
+    <!-- 登录页面 -->
+    <div class="login-container" id="login-page">
+        <div class="card">
+            <div class="login-title">
+                <h1>用户登录</h1>
+                <p>请输入您的账号密码进行登录</p>
+            </div>
+            <form id="login-form">
+                <div class="form-group">
+                    <label class="form-label">用户名</label>
+                    <input type="text" class="form-input" id="login-username" placeholder="请输入用户名" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">密码</label>
+                    <input type="password" class="form-input" id="login-password" placeholder="请输入密码" required>
+                </div>
+                <button type="submit" class="btn btn-primary" style="width: 100%;">登 录</button>
+            </form>
+            <div style="margin-top: 1.5rem; padding-top: 1.5rem; border-top: 1px solid #eee;">
+                <p style="color: #666; margin-bottom: 0.5rem; font-size: 0.9rem;">测试账号：</p>
+                <p style="color: #888; font-size: 0.85rem; line-height: 1.6;">
+                    管理员: admin / 123456<br>
+                    评委: judge1 / 123456<br>
+                    学生: student1 / 123456
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- 主内容区 -->
+    <div class="container hidden" id="main-container">
+        <!-- 消息提示 -->
+        <div id="alert-container"></div>
+
+        <!-- 仪表盘页面 -->
+        <div id="dashboard-page">
+            <h2 style="margin-bottom: 1.5rem; color: #1a1a2e;">欢迎使用竞赛管理系统</h2>
+            <div class="grid grid-4" style="grid-template-columns: repeat(4, 1fr);">
+                <div class="stat-card">
+                    <div class="stat-value" id="stat-competitions">0</div>
+                    <div class="stat-label">竞赛项目</div>
+                </div>
+                <div class="stat-card green">
+                    <div class="stat-value" id="stat-works">0</div>
+                    <div class="stat-label">提交作品</div>
+                </div>
+                <div class="stat-card orange">
+                    <div class="stat-value" id="stat-users">0</div>
+                    <div class="stat-label">注册用户</div>
+                </div>
+                <div class="stat-card blue">
+                    <div class="stat-value" id="stat-judges">0</div>
+                    <div class="stat-label">评委人数</div>
+                </div>
+            </div>
+
+            <div class="grid grid-2" style="margin-top: 2rem;">
+                <div class="card">
+                    <div class="card-title">📋 进行中的竞赛</div>
+                    <div id="active-competitions-list">
+                        <p style="color: #888;">暂无进行中的竞赛</p>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-title">📊 系统功能</div>
+                    <div style="line-height: 2;">
+                        <p>✅ 竞赛项目创建与管理</p>
+                        <p>✅ 作品在线提交与格式校验</p>
+                        <p>✅ 评委分配与盲审机制</p>
+                        <p>✅ 分项打分与加权统计</p>
+                        <p>✅ 获奖等级自动评定</p>
+                        <p>✅ 作品资料归档查询</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 竞赛管理页面 -->
+        <div id="competitions-page" class="hidden">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+                <h2 style="color: #1a1a2e;">竞赛项目管理</h2>
+                <button class="btn btn-primary" id="admin-only" onclick="showCompetitionForm()">+ 新建竞赛</button>
+            </div>
+
+            <!-- 新建竞赛表单 -->
+            <div class="card hidden" id="competition-form-card">
+                <div class="card-title">新建竞赛</div>
+                <form id="competition-form">
+                    <div class="grid grid-2">
+                        <div class="form-group">
+                            <label class="form-label">竞赛名称 *</label>
+                            <input type="text" class="form-input" id="comp-name" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">竞赛类型</label>
+                            <select class="form-select" id="comp-type">
+                                <option value="TECHNOLOGY">科技类</option>
+                                <option value="DESIGN">设计类</option>
+                                <option value="BUSINESS">创业类</option>
+                                <option value="ART">艺术类</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">竞赛简介</label>
+                        <textarea class="form-textarea" id="comp-description"></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">竞赛详情</label>
+                        <textarea class="form-textarea" id="comp-detail" style="min-height: 150px;"></textarea>
+                    </div>
+                    <div class="grid grid-2">
+                        <div class="form-group">
+                            <label class="form-label">报名开始时间</label>
+                            <input type="datetime-local" class="form-input" id="comp-reg-start">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">报名截止时间</label>
+                            <input type="datetime-local" class="form-input" id="comp-reg-end">
+                        </div>
+                    </div>
+                    <div style="display: flex; gap: 1rem;">
+                        <button type="submit" class="btn btn-primary">保存</button>
+                        <button type="button" class="btn btn-secondary" onclick="hideCompetitionForm()">取消</button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- 竞赛列表 -->
+            <div class="card">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>竞赛编号</th>
+                            <th>竞赛名称</th>
+                            <th>类型</th>
+                            <th>状态</th>
+                            <th>已报名</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody id="competitions-table-body">
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- 作品管理页面 -->
+        <div id="works-page" class="hidden">
+            <h2 style="margin-bottom: 1.5rem; color: #1a1a2e;">作品管理</h2>
+            <div class="card">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>作品编号</th>
+                            <th>作品名称</th>
+                            <th>所属竞赛</th>
+                            <th>状态</th>
+                            <th>最终得分</th>
+                            <th>获奖等级</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody id="works-table-body">
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- 我的作品页面 -->
+        <div id="my-works-page" class="hidden">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+                <h2 style="color: #1a1a2e;">我的作品</h2>
+                <button class="btn btn-primary" onclick="showWorkForm()">+ 提交作品</button>
+            </div>
+
+            <!-- 提交作品表单 -->
+            <div class="card hidden" id="work-form-card">
+                <div class="card-title">提交作品</div>
+                <form id="work-form">
+                    <div class="form-group">
+                        <label class="form-label">选择竞赛 *</label>
+                        <select class="form-select" id="work-competition" required>
+                            <option value="">请选择竞赛</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">作品名称 *</label>
+                        <input type="text" class="form-input" id="work-title" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">作品简介</label>
+                        <textarea class="form-textarea" id="work-description"></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">关键词</label>
+                        <input type="text" class="form-input" id="work-keywords" placeholder="多个关键词用逗号分隔">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">指导教师</label>
+                        <input type="text" class="form-input" id="work-advisor">
+                    </div>
+                    <div style="display: flex; gap: 1rem;">
+                        <button type="submit" class="btn btn-primary">保存为草稿</button>
+                        <button type="button" class="btn btn-success" onclick="submitWork()">立即提交</button>
+                        <button type="button" class="btn btn-secondary" onclick="hideWorkForm()">取消</button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- 作品列表 -->
+            <div class="card">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>作品编号</th>
+                            <th>作品名称</th>
+                            <th>所属竞赛</th>
+                            <th>状态</th>
+                            <th>最终得分</th>
+                            <th>获奖等级</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody id="my-works-table-body">
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- 评委评审页面 -->
+        <div id="judge-page" class="hidden">
+            <h2 style="margin-bottom: 1.5rem; color: #1a1a2e;">待评审作品</h2>
+            <div class="card">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>作品编号</th>
+                            <th>作品名称</th>
+                            <th>所属竞赛</th>
+                            <th>状态</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody id="judge-works-body">
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- 用户管理页面 -->
+        <div id="users-page" class="hidden">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+                <h2 style="color: #1a1a2e;">用户管理</h2>
+                <button class="btn btn-primary" onclick="showUserForm()">+ 新增用户</button>
+            </div>
+
+            <!-- 新增用户表单 -->
+            <div class="card hidden" id="user-form-card">
+                <div class="card-title">新增用户</div>
+                <form id="user-form">
+                    <div class="grid grid-2">
+                        <div class="form-group">
+                            <label class="form-label">用户名 *</label>
+                            <input type="text" class="form-input" id="user-username" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">真实姓名 *</label>
+                            <input type="text" class="form-input" id="user-realname" required>
+                        </div>
+                    </div>
+                    <div class="grid grid-2">
+                        <div class="form-group">
+                            <label class="form-label">角色 *</label>
+                            <select class="form-select" id="user-role" required>
+                                <option value="STUDENT">参赛者</option>
+                                <option value="JUDGE">评委</option>
+                                <option value="ADMIN">管理员</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">所属学院/部门</label>
+                            <input type="text" class="form-input" id="user-department">
+                        </div>
+                    </div>
+                    <div class="grid grid-2">
+                        <div class="form-group">
+                            <label class="form-label">手机号</label>
+                            <input type="text" class="form-input" id="user-phone">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">邮箱</label>
+                            <input type="email" class="form-input" id="user-email">
+                        </div>
+                    </div>
+                    <div style="display: flex; gap: 1rem;">
+                        <button type="submit" class="btn btn-primary">保存</button>
+                        <button type="button" class="btn btn-secondary" onclick="hideUserForm()">取消</button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- 用户列表 -->
+            <div class="card">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>用户名</th>
+                            <th>真实姓名</th>
+                            <th>角色</th>
+                            <th>部门</th>
+                            <th>手机号</th>
+                            <th>状态</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody id="users-table-body">
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- 获奖结果页面 -->
+        <div id="awards-page" class="hidden">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+                <h2 style="color: #1a1a2e;">获奖结果</h2>
+                <div>
+                    <select class="form-select" id="award-competition-select" style="width: 200px; display: inline-block; margin-right: 1rem;">
+                        <option value="">请选择竞赛</option>
+                    </select>
+                    <button class="btn btn-primary" id="auto-evaluate-btn" onclick="autoEvaluateAwards()">自动评定</button>
+                    <button class="btn btn-success" onclick="publishAwards()">公布结果</button>
+                </div>
+            </div>
+            <div class="card">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>排名</th>
+                            <th>作品编号</th>
+                            <th>作品名称</th>
+                            <th>最终得分</th>
+                            <th>获奖等级</th>
+                            <th>证书编号</th>
+                            <th>状态</th>
+                        </tr>
+                    </thead>
+                    <tbody id="awards-table-body">
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 全局变量
+        let currentUser = null;
+        const API_BASE = '/competition/api';
+
+        // 页面初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            checkLoginStatus();
+            setupEventListeners();
+        });
+
+        // 检查登录状态
+        async function checkLoginStatus() {
+            try {
+                const response = await axios.get(`${API_BASE}/auth/info`, { withCredentials: true });
+                if (response.data.code === 200 && response.data.data) {
+                    currentUser = response.data.data;
+                    showMainPage();
+                    loadDashboard();
+                } else {
+                    showLoginPage();
+                }
+            } catch (error) {
+                showLoginPage();
+            }
+        }
+
+        // 显示登录页面
+        function showLoginPage() {
+            document.getElementById('login-page').classList.remove('hidden');
+            document.getElementById('main-container').classList.add('hidden');
+            document.getElementById('navbar').classList.add('hidden');
+        }
+
+        // 显示主页面
+        function showMainPage() {
+            document.getElementById('login-page').classList.add('hidden');
+            document.getElementById('main-container').classList.remove('hidden');
+            document.getElementById('navbar').classList.remove('hidden');
+            setupNavigation();
+        }
+
+        // 设置导航菜单
+        function setupNavigation() {
+            const nav = document.getElementById('navbar-nav');
+            let menuHtml = `<a href="#" class="active" onclick="showPage('dashboard')">首页</a>`;
+
+            // 根据角色显示不同菜单
+            if (currentUser.role === 'ADMIN') {
+                menuHtml += `
+                    <a href="#" onclick="showPage('competitions')">竞赛管理</a>
+                    <a href="#" onclick="showPage('works')">作品管理</a>
+                    <a href="#" onclick="showPage('users')">用户管理</a>
+                    <a href="#" onclick="showPage('awards')">获奖评定</a>
+                `;
+            } else if (currentUser.role === 'JUDGE') {
+                menuHtml += `
+                    <a href="#" onclick="showPage('judge')">评审任务</a>
+                    <a href="#" onclick="showPage('competitions')">竞赛列表</a>
+                `;
+            } else {
+                menuHtml += `
+                    <a href="#" onclick="showPage('my-works')">我的作品</a>
+                    <a href="#" onclick="showPage('competitions')">竞赛列表</a>
+                    <a href="#" onclick="showPage('awards')">获奖结果</a>
+                `;
+            }
+
+            menuHtml += `<a href="#" onclick="logout()">退出登录</a>`;
+            nav.innerHTML = menuHtml;
+        }
+
+        // 设置事件监听
+        function setupEventListeners() {
+            // 登录表单
+            document.getElementById('login-form').addEventListener('submit', async function(e) {
+                e.preventDefault();
+                const username = document.getElementById('login-username').value;
+                const password = document.getElementById('login-password').value;
+
+                try {
+                    const response = await axios.post(
+                        `${API_BASE}/auth/login`,
+                        `username=${encodeURIComponent(username)}&password=${encodeURIComponent(password)}`,
+                        {
+                            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                            withCredentials: true
+                        }
+                    );
+
+                    if (response.data.code === 200) {
+                        showAlert('登录成功！', 'success');
+                        setTimeout(() => checkLoginStatus(), 500);
+                    } else {
+                        showAlert(response.data.message || '登录失败', 'error');
+                    }
+                } catch (error) {
+                    showAlert('登录失败：' + (error.response?.data?.message || error.message), 'error');
+                }
+            });
+
+            // 竞赛表单
+            document.getElementById('competition-form').addEventListener('submit', async function(e) {
+                e.preventDefault();
+                const data = {
+                    name: document.getElementById('comp-name').value,
+                    type: document.getElementById('comp-type').value,
+                    description: document.getElementById('comp-description').value,
+                    detail: document.getElementById('comp-detail').value,
+                    registrationStartTime: document.getElementById('comp-reg-start').value || null,
+                    registrationEndTime: document.getElementById('comp-reg-end').value || null,
+                    status: 'DRAFT'
+                };
+
+                try {
+                    const response = await axios.post(`${API_BASE}/admin/competitions`, data, { withCredentials: true });
+                    if (response.data.code === 200) {
+                        showAlert('竞赛创建成功！', 'success');
+                        hideCompetitionForm();
+                        loadCompetitions();
+                    } else {
+                        showAlert(response.data.message || '创建失败', 'error');
+                    }
+                } catch (error) {
+                    showAlert('创建失败：' + (error.response?.data?.message || error.message), 'error');
+                }
+            });
+
+            // 作品表单
+            document.getElementById('work-form').addEventListener('submit', async function(e) {
+                e.preventDefault();
+                await saveWork(false);
+            });
+
+            // 用户表单
+            document.getElementById('user-form').addEventListener('submit', async function(e) {
+                e.preventDefault();
+                const data = {
+                    username: document.getElementById('user-username').value,
+                    realName: document.getElementById('user-realname').value,
+                    role: document.getElementById('user-role').value,
+                    department: document.getElementById('user-department').value,
+                    phone: document.getElementById('user-phone').value,
+                    email: document.getElementById('user-email').value,
+                    password: '123456',
+                    status: 1
+                };
+
+                try {
+                    const response = await axios.post(`${API_BASE}/auth/register`, data, { withCredentials: true });
+                    if (response.data.code === 200) {
+                        showAlert('用户创建成功！默认密码：123456', 'success');
+                        hideUserForm();
+                        loadUsers();
+                    } else {
+                        showAlert(response.data.message || '创建失败', 'error');
+                    }
+                } catch (error) {
+                    showAlert('创建失败：' + (error.response?.data?.message || error.message), 'error');
+                }
+            });
+
+            // 竞赛选择器变化
+            document.getElementById('award-competition-select').addEventListener('change', function() {
+                loadAwards(this.value);
+            });
+        }
+
+        // 显示页面
+        function showPage(page) {
+            // 隐藏所有页面
+            document.querySelectorAll('[id$="-page"]').forEach(el => el.classList.add('hidden'));
+
+            // 显示目标页面
+            const pageId = page.replace('-', '-') + '-page';
+            const targetPage = document.getElementById(pageId);
+            if (targetPage) {
+                targetPage.classList.remove('hidden');
+            }
+
+            // 更新导航激活状态
+            document.querySelectorAll('.navbar-nav a').forEach(a => {
+                a.classList.remove('active');
+                if (a.getAttribute('onclick')?.includes(`'${page}'`)) {
+                    a.classList.add('active');
+                }
+            });
+
+            // 加载页面数据
+            switch(page) {
+                case 'dashboard':
+                    loadDashboard();
+                    break;
+                case 'competitions':
+                    loadCompetitions();
+                    break;
+                case 'works':
+                    loadWorks();
+                    break;
+                case 'my-works':
+                    loadMyWorks();
+                    loadActiveCompetitions();
+                    break;
+                case 'judge':
+                    loadJudgeWorks();
+                    break;
+                case 'users':
+                    loadUsers();
+                    break;
+                case 'awards':
+                    loadCompetitionsForSelect();
+                    break;
+            }
+        }
+
+        // 加载仪表盘数据
+        async function loadDashboard() {
+            try {
+                // 加载进行中的竞赛
+                const compResponse = await axios.get(`${API_BASE}/competitions/active`, { withCredentials: true });
+                const competitions = compResponse.data.data || [];
+
+                document.getElementById('stat-competitions').textContent = competitions.length;
+
+                // 显示进行中的竞赛列表
+                const listEl = document.getElementById('active-competitions-list');
+                if (competitions.length > 0) {
+                    listEl.innerHTML = competitions.map(c => `
+                        <div style="padding: 0.75rem 0; border-bottom: 1px solid #eee;">
+                            <div style="font-weight: 500; color: #333;">${c.name}</div>
+                            <div style="font-size: 0.85rem; color: #888; margin-top: 0.25rem;">
+                                编号: ${c.code} | 状态: ${getCompetitionStatusText(c.status)}
+                            </div>
+                        </div>
+                    `).join('');
+                }
+
+                // 加载统计数据（模拟）
+                document.getElementById('stat-works').textContent = '--';
+                document.getElementById('stat-users').textContent = '--';
+                document.getElementById('stat-judges').textContent = '--';
+
+            } catch (error) {
+                console.error('加载仪表盘失败', error);
+            }
+        }
+
+        // 加载竞赛列表
+        async function loadCompetitions() {
+            try {
+                const response = await axios.get(`${API_BASE}/competitions?pageNum=1&pageSize=100`, { withCredentials: true });
+                const result = response.data.data;
+                const competitions = result?.list || [];
+
+                const tbody = document.getElementById('competitions-table-body');
+                tbody.innerHTML = competitions.map(c => `
+                    <tr>
+                        <td>${c.code || '-'}</td>
+                        <td>${c.name}</td>
+                        <td>${getCompetitionTypeText(c.type)}</td>
+                        <td>${getCompetitionStatusBadge(c.status)}</td>
+                        <td>${c.participantCount || 0}</td>
+                        <td>
+                            ${currentUser?.role === 'ADMIN' ? `
+                                <button class="btn btn-success" style="padding: 0.25rem 0.5rem; font-size: 0.8rem;" onclick="publishCompetition(${c.id})" ${c.status !== 'DRAFT' ? 'disabled' : ''}>发布</button>
+                                <button class="btn btn-danger" style="padding: 0.25rem 0.5rem; font-size: 0.8rem;" onclick="deleteCompetition(${c.id})" ${c.status !== 'DRAFT' ? 'disabled' : ''}>删除</button>
+                            ` : ''}
+                        </td>
+                    </tr>
+                `).join('');
+            } catch (error) {
+                console.error('加载竞赛列表失败', error);
+            }
+        }
+
+        // 加载作品列表
+        async function loadWorks() {
+            try {
+                const response = await axios.get(`${API_BASE}/admin/works?pageNum=1&pageSize=100`, { withCredentials: true });
+                const result = response.data.data;
+                const works = result?.list || [];
+
+                const tbody = document.getElementById('works-table-body');
+                tbody.innerHTML = works.map(w => `
+                    <tr>
+                        <td>${w.workCode || '-'}</td>
+                        <td>${w.title}</td>
+                        <td>-</td>
+                        <td>${getWorkStatusBadge(w.status)}</td>
+                        <td>${w.finalScore || '-'}</td>
+                        <td>${w.awardLevel || '-'}</td>
+                        <td>
+                            ${w.status === 'SUBMITTED' || w.status === 'CHECKING' ? `
+                                <button class="btn btn-success" style="padding: 0.25rem 0.5rem; font-size: 0.8rem;" onclick="checkPass(${w.id})">通过</button>
+                                <button class="btn btn-danger" style="padding: 0.25rem 0.5rem; font-size: 0.8rem;" onclick="checkFail(${w.id})">不通过</button>
+                            ` : '-'}
+                        </td>
+                    </tr>
+                `).join('');
+            } catch (error) {
+                console.error('加载作品列表失败', error);
+            }
+        }
+
+        // 加载我的作品
+        async function loadMyWorks() {
+            try {
+                const response = await axios.get(`${API_BASE}/student/works/my`, { withCredentials: true });
+                const works = response.data.data || [];
+
+                const tbody = document.getElementById('my-works-table-body');
+                tbody.innerHTML = works.length > 0 ? works.map(w => `
+                    <tr>
+                        <td>${w.workCode || '-'}</td>
+                        <td>${w.title}</td>
+                        <td>-</td>
+                        <td>${getWorkStatusBadge(w.status)}</td>
+                        <td>${w.finalScore || '-'}</td>
+                        <td>${w.awardLevel || '-'}</td>
+                        <td>
+                            ${w.status === 'DRAFT' ? `
+                                <button class="btn btn-primary" style="padding: 0.25rem 0.5rem; font-size: 0.8rem;" onclick="submitWorkById(${w.id})">提交</button>
+                            ` : '-'}
+                        </td>
+                    </tr>
+                `).join('') : '<tr><td colspan="7" style="text-align: center; color: #888;">暂无作品</td></tr>';
+            } catch (error) {
+                console.error('加载我的作品失败', error);
+            }
+        }
+
+        // 加载进行中的竞赛（用于下拉选择）
+        async function loadActiveCompetitions() {
+            try {
+                const response = await axios.get(`${API_BASE}/competitions/active`, { withCredentials: true });
+                const competitions = response.data.data || [];
+
+                const select = document.getElementById('work-competition');
+                select.innerHTML = '<option value="">请选择竞赛</option>' +
+                    competitions.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+            } catch (error) {
+                console.error('加载竞赛失败', error);
+            }
+        }
+
+        // 加载评委待评审作品
+        async function loadJudgeWorks() {
+            try {
+                const response = await axios.get(`${API_BASE}/judge/assignments/pending`, { withCredentials: true });
+                const assignments = response.data.data || [];
+
+                const tbody = document.getElementById('judge-works-body');
+                tbody.innerHTML = assignments.length > 0 ? assignments.map(a => `
+                    <tr>
+                        <td>${a.workCode || '-'}</td>
+                        <td>-</td>
+                        <td>-</td>
+                        <td>${getAssignmentStatusBadge(a.status)}</td>
+                        <td>
+                            <button class="btn btn-primary" style="padding: 0.25rem 0.5rem; font-size: 0.8rem;">开始评审</button>
+                        </td>
+                    </tr>
+                `).join('') : '<tr><td colspan="5" style="text-align: center; color: #888;">暂无待评审作品</td></tr>';
+            } catch (error) {
+                console.error('加载评审任务失败', error);
+            }
+        }
+
+        // 加载用户列表
+        async function loadUsers() {
+            try {
+                const response = await axios.get(`${API_BASE}/admin/users?pageNum=1&pageSize=100`, { withCredentials: true });
+                const result = response.data.data;
+                const users = result?.list || [];
+
+                const tbody = document.getElementById('users-table-body');
+                tbody.innerHTML = users.map(u => `
+                    <tr>
+                        <td>${u.username}</td>
+                        <td>${u.realName || '-'}</td>
+                        <td>${getRoleBadge(u.role)}</td>
+                        <td>${u.department || '-'}</td>
+                        <td>${u.phone || '-'}</td>
+                        <td>${u.status === 1 ? '<span class="badge badge-success">启用</span>' : '<span class="badge badge-danger">禁用</span>'}</td>
+                        <td>
+                            <button class="btn btn-secondary" style="padding: 0.25rem 0.5rem; font-size: 0.8rem;" onclick="resetPassword(${u.id})">重置密码</button>
+                            <button class="btn btn-danger" style="padding: 0.25rem 0.5rem; font-size: 0.8rem;" onclick="deleteUser(${u.id})">删除</button>
+                        </td>
+                    </tr>
+                `).join('');
+            } catch (error) {
+                console.error('加载用户列表失败', error);
+            }
+        }
+
+        // 加载竞赛到下拉选择框
+        async function loadCompetitionsForSelect() {
+            try {
+                const response = await axios.get(`${API_BASE}/competitions?pageNum=1&pageSize=100`, { withCredentials: true });
+                const result = response.data.data;
+                const competitions = result?.list || [];
+
+                const select = document.getElementById('award-competition-select');
+                select.innerHTML = '<option value="">请选择竞赛</option>' +
+                    competitions.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+            } catch (error) {
+                console.error('加载竞赛失败', error);
+            }
+        }
+
+        // 加载获奖结果
+        async function loadAwards(competitionId) {
+            if (!competitionId) return;
+
+            try {
+                const response = await axios.get(`${API_BASE}/admin/awards?competitionId=${competitionId}&pageNum=1&pageSize=100`, { withCredentials: true });
+                const result = response.data.data;
+                const awards = result?.list || [];
+
+                const tbody = document.getElementById('awards-table-body');
+                tbody.innerHTML = awards.length > 0 ? awards.map(a => `
+                    <tr>
+                        <td>${a.rank || '-'}</td>
+                        <td>${a.workCode || '-'}</td>
+                        <td>${a.workTitle || '-'}</td>
+                        <td>${a.finalScore || '-'}</td>
+                        <td>${a.awardLevel || '-'}</td>
+                        <td>${a.certificateNo || '-'}</td>
+                        <td>${a.published === 1 ? '<span class="badge badge-success">已公布</span>' : '<span class="badge badge-warning">待公布</span>'}</td>
+                    </tr>
+                `).join('') : '<tr><td colspan="7" style="text-align: center; color: #888;">暂无获奖记录</td></tr>';
+            } catch (error) {
+                console.error('加载获奖结果失败', error);
+            }
+        }
+
+        // 保存作品
+        async function saveWork(submitNow) {
+            const data = {
+                competitionId: parseInt(document.getElementById('work-competition').value),
+                title: document.getElementById('work-title').value,
+                description: document.getElementById('work-description').value,
+                keywords: document.getElementById('work-keywords').value,
+                advisor: document.getElementById('work-advisor').value
+            };
+
+            if (!data.competitionId || !data.title) {
+                showAlert('请填写竞赛和作品名称', 'error');
+                return;
+            }
+
+            try {
+                const response = await axios.post(`${API_BASE}/student/works`, data, { withCredentials: true });
+                if (response.data.code === 200) {
+                    const work = response.data.data;
+                    if (submitNow && work?.id) {
+                        await submitWorkById(work.id);
+                    } else {
+                        showAlert('作品保存成功！', 'success');
+                        hideWorkForm();
+                        loadMyWorks();
+                    }
+                } else {
+                    showAlert(response.data.message || '保存失败', 'error');
+                }
+            } catch (error) {
+                showAlert('保存失败：' + (error.response?.data?.message || error.message), 'error');
+            }
+        }
+
+        // 提交作品
+        async function submitWork() {
+            await saveWork(true);
+        }
+
+        // 提交作品（通过ID）
+        async function submitWorkById(workId) {
+            try {
+                const response = await axios.post(`${API_BASE}/student/works/${workId}/submit`, null, { withCredentials: true });
+                if (response.data.code === 200) {
+                    showAlert('作品提交成功！', 'success');
+                    hideWorkForm();
+                    loadMyWorks();
+                } else {
+                    showAlert(response.data.message || '提交失败', 'error');
+                }
+            } catch (error) {
+                showAlert('提交失败：' + (error.response?.data?.message || error.message), 'error');
+            }
+        }
+
+        // 格式校验通过
+        async function checkPass(workId) {
+            try {
+                const response = await axios.post(`${API_BASE}/admin/works/${workId}/check-pass`, null, { withCredentials: true });
+                if (response.data.code === 200) {
+                    showAlert('校验通过！', 'success');
+                    loadWorks();
+                } else {
+                    showAlert(response.data.message || '操作失败', 'error');
+                }
+            } catch (error) {
+                showAlert('操作失败：' + (error.response?.data?.message || error.message), 'error');
+            }
+        }
+
+        // 格式校验不通过
+        async function checkFail(workId) {
+            const remark = prompt('请输入不通过原因：');
+            if (remark === null) return;
+
+            try {
+                const response = await axios.post(`${API_BASE}/admin/works/${workId}/check-fail?remark=${encodeURIComponent(remark || '')}`, null, { withCredentials: true });
+                if (response.data.code === 200) {
+                    showAlert('已标记为不通过！', 'success');
+                    loadWorks();
+                } else {
+                    showAlert(response.data.message || '操作失败', 'error');
+                }
+            } catch (error) {
+                showAlert('操作失败：' + (error.response?.data?.message || error.message), 'error');
+            }
+        }
+
+        // 发布竞赛
+        async function publishCompetition(competitionId) {
+            if (!confirm('确定要发布该竞赛吗？发布后将不可删除。')) return;
+
+            try {
+                const response = await axios.post(`${API_BASE}/admin/competitions/${competitionId}/publish`, null, { withCredentials: true });
+                if (response.data.code === 200) {
+                    showAlert('竞赛发布成功！', 'success');
+                    loadCompetitions();
+                } else {
+                    showAlert(response.data.message || '发布失败', 'error');
+                }
+            } catch (error) {
+                showAlert('发布失败：' + (error.response?.data?.message || error.message), 'error');
+            }
+        }
+
+        // 删除竞赛
+        async function deleteCompetition(competitionId) {
+            if (!confirm('确定要删除该竞赛吗？此操作不可恢复。')) return;
+
+            try {
+                const response = await axios.delete(`${API_BASE}/admin/competitions/${competitionId}`, { withCredentials: true });
+                if (response.data.code === 200) {
+                    showAlert('竞赛删除成功！', 'success');
+                    loadCompetitions();
+                } else {
+                    showAlert(response.data.message || '删除失败', 'error');
+                }
+            } catch (error) {
+                showAlert('删除失败：只有草稿状态的竞赛可以删除', 'error');
+            }
+        }
+
+        // 重置密码
+        async function resetPassword(userId) {
+            if (!confirm('确定要重置该用户的密码吗？密码将重置为默认密码。')) return;
+
+            try {
+                const response = await axios.post(`${API_BASE}/admin/users/${userId}/reset-password`, null, { withCredentials: true });
+                if (response.data.code === 200) {
+                    showAlert(`密码已重置为：${response.data.data}`, 'success');
+                } else {
+                    showAlert(response.data.message || '操作失败', 'error');
+                }
+            } catch (error) {
+                showAlert('操作失败：' + (error.response?.data?.message || error.message), 'error');
+            }
+        }
+
+        // 删除用户
+        async function deleteUser(userId) {
+            if (!confirm('确定要删除该用户吗？此操作不可恢复。')) return;
+
+            try {
+                const response = await axios.delete(`${API_BASE}/admin/users/${userId}`, { withCredentials: true });
+                if (response.data.code === 200) {
+                    showAlert('用户删除成功！', 'success');
+                    loadUsers();
+                } else {
+                    showAlert(response.data.message || '删除失败', 'error');
+                }
+            } catch (error) {
+                showAlert('删除失败：' + (error.response?.data?.message || error.message), 'error');
+            }
+        }
+
+        // 自动评定获奖
+        async function autoEvaluateAwards() {
+            const competitionId = document.getElementById('award-competition-select').value;
+            if (!competitionId) {
+                showAlert('请先选择竞赛', 'error');
+                return;
+            }
+
+            if (!confirm('确定要自动评定获奖等级吗？')) return;
+
+            try {
+                const response = await axios.post(`${API_BASE}/admin/awards/auto-evaluate?competitionId=${competitionId}`, null, { withCredentials: true });
+                if (response.data.code === 200) {
+                    showAlert('自动评定完成！', 'success');
+                    loadAwards(competitionId);
+                } else {
+                    showAlert(response.data.message || '评定失败', 'error');
+                }
+            } catch (error) {
+                showAlert('评定失败：' + (error.response?.data?.message || error.message), 'error');
+            }
+        }
+
+        // 公布获奖结果
+        async function publishAwards() {
+            const competitionId = document.getElementById('award-competition-select').value;
+            if (!competitionId) {
+                showAlert('请先选择竞赛', 'error');
+                return;
+            }
+
+            if (!confirm('确定要公布获奖结果吗？公布后将不可更改。')) return;
+
+            try {
+                const response = await axios.post(`${API_BASE}/admin/awards/publish?competitionId=${competitionId}`, null, { withCredentials: true });
+                if (response.data.code === 200) {
+                    showAlert('获奖结果已公布！', 'success');
+                    loadAwards(competitionId);
+                } else {
+                    showAlert(response.data.message || '操作失败', 'error');
+                }
+            } catch (error) {
+                showAlert('操作失败：' + (error.response?.data?.message || error.message), 'error');
+            }
+        }
+
+        // 显示表单
+        function showCompetitionForm() {
+            document.getElementById('competition-form-card').classList.remove('hidden');
+        }
+
+        function hideCompetitionForm() {
+            document.getElementById('competition-form-card').classList.add('hidden');
+            document.getElementById('competition-form').reset();
+        }
+
+        function showWorkForm() {
+            document.getElementById('work-form-card').classList.remove('hidden');
+        }
+
+        function hideWorkForm() {
+            document.getElementById('work-form-card').classList.add('hidden');
+            document.getElementById('work-form').reset();
+        }
+
+        function showUserForm() {
+            document.getElementById('user-form-card').classList.remove('hidden');
+        }
+
+        function hideUserForm() {
+            document.getElementById('user-form-card').classList.add('hidden');
+            document.getElementById('user-form').reset();
+        }
+
+        // 退出登录
+        async function logout() {
+            try {
+                await axios.post(`${API_BASE}/auth/logout`, null, { withCredentials: true });
+            } catch (e) {}
+            currentUser = null;
+            showLoginPage();
+            showAlert('已退出登录', 'success');
+        }
+
+        // 显示消息提示
+        function showAlert(message, type) {
+            const container = document.getElementById('alert-container');
+            const alertClass = type === 'success' ? 'alert-success' : 'alert-error';
+            container.innerHTML = `<div class="alert ${alertClass}">${message}</div>`;
+
+            setTimeout(() => {
+                container.innerHTML = '';
+            }, 3000);
+        }
+
+        // 状态文本转换
+        function getCompetitionStatusText(status) {
+            const map = {
+                'DRAFT': '草稿',
+                'PUBLISHED': '已发布',
+                'REGISTRATION_CLOSED': '报名截止',
+                'REVIEWING': '评审中',
+                'COMPLETED': '已完成',
+                'CANCELLED': '已取消'
+            };
+            return map[status] || status;
+        }
+
+        function getCompetitionStatusBadge(status) {
+            const map = {
+                'DRAFT': '<span class="badge badge-warning">草稿</span>',
+                'PUBLISHED': '<span class="badge badge-success">已发布</span>',
+                'REGISTRATION_CLOSED': '<span class="badge badge-info">报名截止</span>',
+                'REVIEWING': '<span class="badge badge-primary">评审中</span>',
+                'COMPLETED': '<span class="badge badge-success">已完成</span>',
+                'CANCELLED': '<span class="badge badge-danger">已取消</span>'
+            };
+            return map[status] || status;
+        }
+
+        function getCompetitionTypeText(type) {
+            const map = {
+                'TECHNOLOGY': '科技类',
+                'DESIGN': '设计类',
+                'BUSINESS': '创业类',
+                'ART': '艺术类'
+            };
+            return map[type] || type;
+        }
+
+        function getWorkStatusBadge(status) {
+            const map = {
+                'DRAFT': '<span class="badge badge-warning">草稿</span>',
+                'SUBMITTED': '<span class="badge badge-info">已提交</span>',
+                'CHECKING': '<span class="badge badge-primary">校验中</span>',
+                'CHECK_PASS': '<span class="badge badge-success">校验通过</span>',
+                'CHECK_FAIL': '<span class="badge badge-danger">校验不通过</span>',
+                'REVIEWING': '<span class="badge badge-primary">评审中</span>',
+                'REVIEWED': '<span class="badge badge-info">已评审</span>',
+                'AWARDED': '<span class="badge badge-success">已获奖</span>'
+            };
+            return map[status] || status;
+        }
+
+        function getAssignmentStatusBadge(status) {
+            const map = {
+                'PENDING': '<span class="badge badge-warning">待评审</span>',
+                'REVIEWING': '<span class="badge badge-primary">评审中</span>',
+                'COMPLETED': '<span class="badge badge-success">已完成</span>',
+                'ABANDONED': '<span class="badge badge-danger">已放弃</span>'
+            };
+            return map[status] || status;
+        }
+
+        function getRoleBadge(role) {
+            const map = {
+                'ADMIN': '<span class="badge badge-danger">管理员</span>',
+                'JUDGE': '<span class="badge badge-primary">评委</span>',
+                'STUDENT': '<span class="badge badge-success">参赛者</span>'
+            };
+            return map[role] || role;
+        }
+    </script>
+</body>
+</html>
